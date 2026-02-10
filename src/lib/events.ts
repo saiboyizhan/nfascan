@@ -107,3 +107,29 @@ export async function getLatestEvents(count = 50) {
 export function parseEventName(log: Log & { eventName?: string }): string {
   return log.eventName ?? 'Unknown';
 }
+
+// Get latest logic address from LogicAddressUpdated events
+export async function getLatestLogicAddress(tokenId: bigint): Promise<string | null> {
+  const events = await getNFAEvents({ tokenId, eventName: 'LogicAddressUpdated' });
+  if (events.length === 0) return null;
+
+  // Sort by block number descending
+  const sorted = [...events].sort((a, b) =>
+    a.blockNumber > b.blockNumber ? -1 : a.blockNumber < b.blockNumber ? 1 : 0
+  );
+
+  const latestEvent = sorted[0];
+  return typeof latestEvent.args.newLogic === 'string'
+    ? latestEvent.args.newLogic
+    : null;
+}
+
+// Get learning root update history
+export async function getLearningRootHistory(tokenId: bigint) {
+  const events = await getNFAEvents({ tokenId, eventName: 'LearningUpdated' });
+
+  // Sort by block number descending (newest first)
+  return [...events].sort((a, b) =>
+    a.blockNumber > b.blockNumber ? -1 : a.blockNumber < b.blockNumber ? 1 : 0
+  );
+}

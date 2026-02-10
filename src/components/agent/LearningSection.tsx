@@ -1,8 +1,12 @@
+import { useState, useEffect } from 'react';
 import { Card, CardContent } from '@/components/ui/Card';
 import { HashDisplay } from '@/components/shared/HashDisplay';
-import { formatTimestamp, cn } from '@/lib/utils';
+import { formatTimestamp, cn, timeAgo } from '@/lib/utils';
+import { getLearningRootHistory } from '@/lib/events';
+import type { NFAEvent } from '@/lib/events';
 
 interface LearningSectionProps {
+  tokenId: bigint;
   learning: {
     totalInteractions: bigint;
     successfulOutcomes: bigint;
@@ -11,13 +15,24 @@ interface LearningSectionProps {
   };
 }
 
-export function LearningSection({ learning }: LearningSectionProps) {
+export function LearningSection({ tokenId, learning }: LearningSectionProps) {
+  const [history, setHistory] = useState<NFAEvent[]>([]);
+  const [loadingHistory, setLoadingHistory] = useState(false);
+
   const total = Number(learning.totalInteractions);
   const successful = Number(learning.successfulOutcomes);
   const rate = total > 0 ? (successful / total) * 100 : 0;
   const rateStr = total > 0 ? rate.toFixed(1) + '%' : '--';
   const lastUpdatedStr =
     learning.lastUpdated === 0n ? 'Never' : formatTimestamp(learning.lastUpdated);
+
+  useEffect(() => {
+    setLoadingHistory(true);
+    getLearningRootHistory(tokenId)
+      .then((events) => setHistory(events))
+      .catch(() => setHistory([]))
+      .finally(() => setLoadingHistory(false));
+  }, [tokenId]);
 
   if (total === 0 && !learning.learningRoot) {
     return (
@@ -82,6 +97,40 @@ export function LearningSection({ learning }: LearningSectionProps) {
             <span className="text-zinc-300 text-sm">{lastUpdatedStr}</span>
           </div>
         </div>
+
+        {/* Learning Root History */}
+        {history.length > 0 && (
+          <div className="mt-6 pt-6 border-t border-zinc-800/50">
+            <h3 className="text-sm font-semibold text-white mb-3">Learning Root History</h3>
+            <div className="space-y-2 max-h-64 overflow-y-auto">
+              {history.map((event, idx) => (
+                <div
+                  key={`${event.transactionHash}-${idx}`}
+                  className="flex items-start justify-between gap-4 p-2 rounded hover:bg-zinc-900/50 transition-colors text-xs"
+                >
+                  <div className="flex-1 min-w-0">
+                    <HashDisplay
+                      hash={typeof event.args.newRoot === 'string' ? event.args.newRoot : '0x'}
+                      className="text-xs"
+                    />
+                    <div className="text-zinc-600 text-[10px] mt-0.5">
+                      Block {event.blockNumber.toString()}
+                    </div>
+                  </div>
+                  <span className="text-zinc-500 text-[10px] shrink-0">
+                    {event.timestamp ? timeAgo(event.timestamp) : '--'}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {loadingHistory && history.length === 0 && (
+          <div className="mt-6 pt-6 border-t border-zinc-800/50 text-center text-xs text-zinc-600">
+            Loading history...
+          </div>
+        )}
       </CardContent>
     </Card>
   );

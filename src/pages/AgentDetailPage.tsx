@@ -71,7 +71,7 @@ export function AgentDetailPage() {
       case 'Predictions':
         return <PredictionSection profile={agent.profile} />;
       case 'Learning':
-        return <LearningSection learning={agent.learning} />;
+        return <LearningSection tokenId={agent.tokenId} learning={agent.learning} />;
       case 'Auto Trade':
         return <AutoTradeSection autoTrade={agent.autoTrade} />;
       case 'Permissions':

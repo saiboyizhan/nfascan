@@ -1,5 +1,6 @@
 import { Card, CardContent } from '@/components/ui/Card';
 import { HashDisplay } from '@/components/shared/HashDisplay';
+import { AddressLink } from '@/components/shared/AddressLink';
 import { formatBNB } from '@/lib/utils';
 
 interface IdentitySectionProps {
@@ -11,11 +12,12 @@ interface IdentitySectionProps {
       animationURI: string;
     };
     balance: bigint;
+    logicAddress: string | null;
   };
 }
 
 export function IdentitySection({ agent }: IdentitySectionProps) {
-  const { metadata, balance } = agent;
+  const { metadata, balance, logicAddress } = agent;
 
   return (
     <Card>
@@ -47,6 +49,15 @@ export function IdentitySection({ agent }: IdentitySectionProps) {
             <span className="text-zinc-300 text-sm font-mono truncate max-w-xs">
               {metadata.animationURI || <span className="text-zinc-600">--</span>}
             </span>
+          </div>
+
+          <div className="flex justify-between items-center py-3">
+            <span className="text-zinc-400 text-sm">Logic Address</span>
+            {logicAddress ? (
+              <AddressLink address={logicAddress} className="text-sm" />
+            ) : (
+              <span className="text-zinc-600 text-sm">Not set</span>
+            )}
           </div>
 
           <div className="flex justify-between items-center py-3">

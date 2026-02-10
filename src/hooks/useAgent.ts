@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { getAgentBatch } from '@/lib/nfa';
+import { getLatestLogicAddress } from '@/lib/events';
 
 interface AgentData {
   tokenId: bigint;
@@ -34,6 +35,7 @@ interface AgentData {
     learningRoot: string;
     lastUpdated: bigint;
   };
+  logicAddress: string | null;
 }
 
 export function useAgent(tokenId: string | undefined) {
@@ -53,9 +55,13 @@ export function useAgent(tokenId: string | undefined) {
 
     const id = BigInt(tokenId);
 
-    getAgentBatch(id)
-      .then(({ owner, state, metadata, balance, profile, autoTrade, learning }) => {
+    Promise.all([
+      getAgentBatch(id),
+      getLatestLogicAddress(id),
+    ])
+      .then(([batchData, logicAddress]) => {
         if (cancelled) return;
+        const { owner, state, metadata, balance, profile, autoTrade, learning } = batchData;
         setAgent({
           tokenId: id,
           owner,
@@ -89,6 +95,7 @@ export function useAgent(tokenId: string | undefined) {
             learningRoot: learning.learningRoot,
             lastUpdated: learning.lastUpdated,
           },
+          logicAddress,
         });
       })
       .catch((err) => {
